@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Harare Hardware | Tools and building supplies (demo)</title>
+  <meta name="description" content="Harare Hardware: quality tools and building supplies in Harare. Demo site.">
+  <meta name="theme-color" content="#c2410c">
+  <link rel="icon" href="images/power-tools.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <!-- 1. HEADER -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Harare Hardware, back to top">
+        <span class="brand-mark" aria-hidden="true">HH</span>
+        <span class="brand-text">
+          <span class="brand-name">Harare Hardware</span>
+          <span class="brand-tagline">Tools, plumbing and paint</span>
+        </span>
+      </a>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+        <span class="nav-toggle-bar" aria-hidden="true"></span>
+        <span class="visually-hidden">Menu</span>
+      </button>
+
+      <nav id="site-nav" class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="#products">Products</a></li>
+          <li><a href="#enquire">Enquire</a></li>
+          <li><a href="#contact">Contact</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- 2. HERO -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="container hero-inner">
+        <h1 id="hero-title">Quality tools and building supplies in Harare</h1>
+        <p class="hero-text">Power tools, hand tools, plumbing and paint for trade and DIY, with friendly advice and quick quotes.</p>
+        <a class="btn btn-primary btn-lg" href="#products">Browse products</a>
+      </div>
+    </section>
+
+    <!-- 3. PRODUCTS -->
+    <section class="section" id="products" aria-labelledby="products-title">
+      <div class="container">
+        <h2 id="products-title" class="section-title">Products</h2>
+
+        <div class="product-controls">
+          <div class="search-field">
+            <label for="product-search">Search products</label>
+            <input id="product-search" type="search" placeholder="e.g. drill, tap, paint" autocomplete="off">
+          </div>
+          <div class="category-filters" role="group" aria-label="Filter by category" id="category-filters">
+            <!-- Category buttons are added by js/app.js -->
+          </div>
+        </div>
+
+        <!-- Status line: loading, empty and error messages; announced to screen readers -->
+        <p class="product-status" id="product-status" role="status" aria-live="polite">Loading products…</p>
+
+        <ul class="product-grid" id="product-grid" aria-label="Product list">
+          <!-- Product cards are added by js/app.js -->
+        </ul>
+      </div>
+    </section>
+
+    <!-- 4. ENQUIRY FORM -->
+    <section class="section section-alt" id="enquire" aria-labelledby="enquire-title">
+      <div class="container narrow">
+        <h2 id="enquire-title" class="section-title">Send an enquiry</h2>
+        <p class="section-intro">Ask about a product, request a quote or arrange delivery. Fields marked <span aria-hidden="true">*</span><span class="visually-hidden">with an asterisk</span> are required.</p>
+
+        <form id="enquiry-form" class="enquiry-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="name">Full name <span class="req" aria-hidden="true">*</span></label>
+              <input id="name" name="name" type="text" autocomplete="name" required aria-describedby="name-error">
+              <p class="field-error" id="name-error"></p>
+            </div>
+
+            <div class="field">
+              <label for="email">Email <span class="req" aria-hidden="true">*</span></label>
+              <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-error">
+              <p class="field-error" id="email-error"></p>
+            </div>
+
+            <div class="field">
+              <label for="phone">Phone <span class="optional">(optional)</span></label>
+              <input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+263 77 123 4567" aria-describedby="phone-hint phone-error">
+              <p class="field-hint" id="phone-hint">Local (077…) or international (+263…) format.</p>
+              <p class="field-error" id="phone-error"></p>
+            </div>
+
+            <div class="field">
+              <label for="type">Enquiry type <span class="req" aria-hidden="true">*</span></label>
+              <select id="type" name="type" required aria-describedby="type-error">
+                <option value="">Choose one…</option>
+                <option>General enquiry</option>
+                <option>Quote request</option>
+                <option>Product question</option>
+                <option>Delivery</option>
+                <option>Support</option>
+              </select>
+              <p class="field-error" id="type-error"></p>
+            </div>
+
+            <div class="field">
+              <label for="product">Product <span class="optional">(optional)</span></label>
+              <input id="product" name="product" type="text" aria-describedby="product-error">
+              <p class="field-error" id="product-error"></p>
+            </div>
+
+            <!-- Only shown when the enquiry type is "Quote request" -->
+            <div class="field" id="quantity-field" hidden>
+              <label for="quantity">Quantity <span class="optional">(optional)</span></label>
+              <input id="quantity" name="quantity" type="number" min="1" step="1" inputmode="numeric" aria-describedby="quantity-error">
+              <p class="field-error" id="quantity-error"></p>
+            </div>
+
+            <div class="field field-full">
+              <label for="message">Message <span class="req" aria-hidden="true">*</span></label>
+              <textarea id="message" name="message" rows="5" required minlength="10" aria-describedby="message-error"></textarea>
+              <p class="field-error" id="message-error"></p>
+            </div>
+          </div>
+
+          <!--
+            CLOUDFLARE TURNSTILE PLACEHOLDER
+            Later, add the Turnstile widget here, for example:
+              <div class="cf-turnstile" data-sitekey="YOUR_PUBLIC_SITE_KEY"></div>
+            plus the Turnstile script tag, and verify the token in the Worker.
+            The site key is public; the secret key belongs only in the Worker.
+          -->
+          <div id="turnstile-container" class="turnstile-placeholder"></div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-lg" id="submit-btn">Send enquiry</button>
+          </div>
+
+          <div class="form-message" id="form-message" role="status" aria-live="polite" tabindex="-1" hidden></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- 5. CONTACT -->
+    <section class="section" id="contact" aria-labelledby="contact-title">
+      <div class="container">
+        <h2 id="contact-title" class="section-title">Contact us</h2>
+        <div class="contact-grid">
+          <div class="contact-card">
+            <h3>Visit</h3>
+            <address>
+              123 Example Road (placeholder)<br>
+              Workington<br>
+              Harare, Zimbabwe
+            </address>
+          </div>
+          <div class="contact-card">
+            <h3>Call or email</h3>
+            <p><a href="tel:+263242000000">+263 24 200 0000</a></p>
+            <p><a href="mailto:sales@harare-hardware.example">sales@harare-hardware.example</a></p>
+          </div>
+          <div class="contact-card">
+            <h3>Opening hours</h3>
+            <dl class="hours">
+              <dt>Mon–Fri</dt><dd>7:30 – 17:30</dd>
+              <dt>Saturday</dt><dd>8:00 – 13:00</dd>
+              <dt>Sunday</dt><dd>Closed</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 6. FOOTER -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>&copy; <span id="year"></span> Harare Hardware</p>
+      <p class="demo-note">Demo site: fictional shop, prices and contact details.</p>
+    </div>
+  </footer>
+
+  <script src="js/app.js" defer></script>
+</body>
+</html>

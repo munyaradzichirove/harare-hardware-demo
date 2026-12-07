@@ -1,0 +1,17 @@
+# OS and editor files
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+.vscode/
+.idea/
+*.swp
+
+# Node (only used for `npx serve`, nothing is installed in the repo)
+node_modules/
+npm-debug.log*
+
+# Local secrets and Cloudflare/Wrangler state (never commit these)
+.env
+.env.*
+.dev.vars
+.wrangler/

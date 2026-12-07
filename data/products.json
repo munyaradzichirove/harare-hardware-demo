@@ -1,0 +1,122 @@
+[
+  {
+    "id": 1,
+    "sku": "PT-DRL-18V",
+    "name": "18V Cordless Drill Driver",
+    "category": "Power Tools",
+    "description": "Compact two-speed drill with two 2.0Ah batteries, charger and carry case.",
+    "price": 129.0,
+    "stock": 14,
+    "image": "images/power-tools.svg"
+  },
+  {
+    "id": 2,
+    "sku": "PT-AGR-115",
+    "name": "115mm Angle Grinder 850W",
+    "category": "Power Tools",
+    "description": "Reliable grinder for cutting and grinding steel, tile and masonry.",
+    "price": 65.0,
+    "stock": 3,
+    "image": "images/power-tools.svg"
+  },
+  {
+    "id": 3,
+    "sku": "PT-CSW-185",
+    "name": "185mm Circular Saw 1400W",
+    "category": "Power Tools",
+    "description": "Powerful saw with adjustable bevel and depth for clean timber cuts.",
+    "price": 98.5,
+    "stock": 0,
+    "image": "images/power-tools.svg"
+  },
+  {
+    "id": 4,
+    "sku": "HT-HAM-16",
+    "name": "16oz Claw Hammer",
+    "category": "Hand Tools",
+    "description": "Forged steel head with a shock-absorbing fibreglass handle.",
+    "price": 12.5,
+    "stock": 40,
+    "image": "images/hand-tools.svg"
+  },
+  {
+    "id": 5,
+    "sku": "HT-SCR-12",
+    "name": "12-Piece Screwdriver Set",
+    "category": "Hand Tools",
+    "description": "Slotted and Phillips screwdrivers with magnetic tips and soft grips.",
+    "price": 18.0,
+    "stock": 25,
+    "image": "images/hand-tools.svg"
+  },
+  {
+    "id": 6,
+    "sku": "HT-TAP-8M",
+    "name": "8m Measuring Tape",
+    "category": "Hand Tools",
+    "description": "Rubber-cased tape with a locking blade and metric markings.",
+    "price": 7.5,
+    "stock": 60,
+    "image": "images/hand-tools.svg"
+  },
+  {
+    "id": 7,
+    "sku": "PL-PVC-110",
+    "name": "110mm PVC Drain Pipe (6m)",
+    "category": "Plumbing",
+    "description": "Class 34 PVC pipe for sewer and stormwater drainage.",
+    "price": 24.0,
+    "stock": 30,
+    "image": "images/plumbing.svg"
+  },
+  {
+    "id": 8,
+    "sku": "PL-TAP-15",
+    "name": "15mm Brass Garden Tap",
+    "category": "Plumbing",
+    "description": "Durable brass tap with a hose connector for outdoor use.",
+    "price": 9.75,
+    "stock": 2,
+    "image": "images/plumbing.svg"
+  },
+  {
+    "id": 9,
+    "sku": "PL-GEY-150",
+    "name": "150L Electric Geyser",
+    "category": "Plumbing",
+    "description": "Horizontal hot water cylinder with thermostat and safety valve.",
+    "price": 285.0,
+    "stock": 6,
+    "image": "images/plumbing.svg"
+  },
+  {
+    "id": 10,
+    "sku": "PA-PVA-20",
+    "name": "Interior PVA Paint, White (20L)",
+    "category": "Paint",
+    "description": "Matt finish wall paint with good coverage for interior plaster.",
+    "price": 45.0,
+    "stock": 18,
+    "image": "images/paint.svg"
+  },
+  {
+    "id": 11,
+    "sku": "PA-ROO-5",
+    "name": "Roof Paint, Charcoal (5L)",
+    "category": "Paint",
+    "description": "Weather-resistant acrylic coating for metal and tile roofs.",
+    "price": 32.0,
+    "stock": 9,
+    "image": "images/paint.svg"
+  },
+  {
+    "id": 12,
+    "sku": "PA-ROL-KIT",
+    "name": "Paint Roller and Tray Kit",
+    "category": "Paint",
+    "description": "230mm roller, extension-ready handle, tray and two brushes.",
+    "price": 11.0,
+    "stock": 22,
+    "image": "images/paint.svg"
+  }
+]
