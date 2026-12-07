@@ -6,6 +6,9 @@ A one-page demo website for a fictional hardware and tools shop in Harare. It's 
 
 ```
 harare-hardware-demo/
+├── src/index.js        # Cloudflare Worker: /api/contact sends enquiry emails, serves the site otherwise
+├── wrangler.jsonc      # Worker config: assets, send_email binding, vars
+├── .assetsignore       # Project files that must not be published as website files
 ├── index.html          # The page: header, hero, products, enquiry form, contact, footer
 ├── css/styles.css      # All styles (mobile-first, no external fonts)
 ├── js/app.js           # All behaviour: product loading, search/filter, form validation and submit, mobile menu
@@ -51,11 +54,11 @@ If the API is on a different domain from the site, the Worker must send CORS hea
 ### `ENQUIRY_ENDPOINT`
 
 ```js
-const ENQUIRY_ENDPOINT = '';
+const ENQUIRY_ENDPOINT = '/api/contact';
 ```
 
 - **Empty (demo mode):** nothing is sent. The enquiry is logged to the browser console (F12 → Console), and the page shows a "demo mode" success message.
-- **Set (live mode):** the form POSTs JSON to that URL, for example `'/api/contact'` or `'https://api.obsidianxi.cloud/api/contact'`. Any non-2xx response shows the error message.
+- **Set (live mode, the current setting):** the form POSTs JSON to that URL. The Worker replies with `{"ok":true}` or `{"ok":false,"error":"..."}`, and the form shows that message. See [Enquiry emails](#enquiry-emails).
 
 The JSON body looks like this:
 
@@ -78,6 +81,29 @@ The JSON body looks like this:
 ### Cloudflare Turnstile
 
 `index.html` has a commented placeholder, `<div id="turnstile-container">`, inside the form where the Turnstile widget goes. The **site key** is public and can go in the HTML. The **secret key** belongs only in the Worker, as a Worker secret, and never in this repo.
+
+## Enquiry emails
+
+The enquiry form sends real emails:
+
+```
+Form (js/app.js)  →  POST /api/contact  →  Worker (src/index.js)  →  send_email binding  →  Email Routing  →  Gmail inbox
+```
+
+1. **Browser:** `js/app.js` validates the form and POSTs it as JSON to `/api/contact`.
+2. **Worker:** `src/index.js` validates it again on the server and builds a plain-text email. The visitor's address goes in `Reply-To`, so pressing Reply in Gmail answers the customer.
+3. **Sending:** the Worker sends the email through the `CONTACT_EMAIL` binding. **Email Routing** on `obsidianxi.cloud` delivers it to the verified address `chirovemunyaradzi@gmail.com`.
+4. **Everything else:** any other request is passed to `env.ASSETS`, which serves the static site unchanged.
+
+The settings live in `wrangler.jsonc`:
+- `vars`: `FROM_ADDRESS`, `TO_ADDRESS` and `SHOP_NAME`. These are plain settings, not secrets.
+- `send_email`: the binding, which is locked to one destination address.
+
+Things to know:
+- **Deploy it as a Worker.** `wrangler.jsonc` with `main` and `assets` is a Worker project. Deploy with `npx wrangler deploy`, or create a Worker in **Workers & Pages** connected to this GitHub repo. A Pages project with no build command won't run `src/index.js`.
+- **`.assetsignore`** keeps `src/`, `wrangler.jsonc`, `README.md` and other project files from being published as website files.
+- **Test real sending on the deployed site.** Local tools like `npx serve` don't run the Worker, so the form shows an error there. `npx wrangler dev` runs it, but local dev may not actually deliver email.
+- **Logs:** if sending fails, the error is logged. See it under the Worker's **Observability / Logs** tab in the Cloudflare dashboard.
 
 ## Deploy to Cloudflare Pages
 

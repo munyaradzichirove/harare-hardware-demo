@@ -15,9 +15,12 @@
 // e.g. 'https://api.obsidianxi.cloud/api/products'
 const PRODUCTS_URL = 'data/products.json';
 
-// Where enquiries are POSTed. Empty string = demo mode (nothing is sent).
-// Later, set this to the Worker endpoint, e.g. '/api/contact'
-const ENQUIRY_ENDPOINT = '';
+// Where enquiries are POSTed: the Worker in src/index.js handles this path.
+// Set to '' for demo mode (nothing is sent, the payload is logged instead).
+const ENQUIRY_ENDPOINT = '/api/contact';
+
+// Shown if the server gives no message of its own (e.g. network failure)
+const GENERIC_SEND_ERROR = 'Sorry, your enquiry could not be sent. Please try again, or call or email us.';
 
 // Stock at or below this number shows the "Low stock" badge
 const LOW_STOCK_LIMIT = 5;
@@ -324,10 +327,19 @@ form.addEventListener('submit', async (event) => {
       // 3) Real mode: POST JSON to the Worker
       const response = await fetch(ENQUIRY_ENDPOINT, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(payload),
       });
-      if (!response.ok) throw new Error(`Enquiry request failed (${response.status})`);
+
+      // The Worker always answers with JSON: {ok:true} or {ok:false, error:"..."}.
+      // If the body isn't JSON (e.g. a proxy error page), fall back to an empty object.
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok || result.ok !== true) {
+        // Show the server's friendly message and keep what the visitor typed
+        showFormMessage(result.error || GENERIC_SEND_ERROR, 'error');
+        return; // the finally block below still runs
+      }
       showFormMessage('Thanks! Your enquiry has been sent. We will reply as soon as we can.', 'success');
     }
 
@@ -336,8 +348,9 @@ form.addEventListener('submit', async (event) => {
     updateQuantityVisibility();
     Object.keys(validators).forEach((id) => clearError(document.getElementById(id)));
   } catch (error) {
+    // Network failure: the request never reached the Worker
     console.error(error);
-    showFormMessage('Sorry, your enquiry could not be sent. Please try again, or call or email us.', 'error');
+    showFormMessage(GENERIC_SEND_ERROR, 'error');
   } finally {
     submitBtn.disabled = false;
     submitBtn.textContent = 'Send enquiry';

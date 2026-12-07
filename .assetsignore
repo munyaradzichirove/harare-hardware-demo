@@ -1,3 +1,4 @@
+src
 README.md
 .gitignore
 .assetsignore
@@ -5,3 +6,5 @@ wrangler.jsonc
 .dev.vars
 node_modules
 .git
+package.json
+package-lock.json

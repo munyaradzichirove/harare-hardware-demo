@@ -1,7 +1,22 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "harare-hardware-demo",
+  "main": "src/index.js",
   "compatibility_date": "2026-12-03",
   "observability": { "enabled": true },
-  "assets": { "directory": "." }
+
+  // Static site files; the Worker serves them via env.ASSETS
+  "assets": { "directory": "./", "binding": "ASSETS" },
+
+  // Lets the Worker send email through Email Routing, only to this verified address
+  "send_email": [
+    { "name": "CONTACT_EMAIL", "destination_address": "chirovemunyaradzi@gmail.com" }
+  ],
+
+  // Plain settings (not secrets) read by src/index.js
+  "vars": {
+    "FROM_ADDRESS": "contact@obsidianxi.cloud",
+    "TO_ADDRESS": "chirovemunyaradzi@gmail.com",
+    "SHOP_NAME": "Harare Hardware"
+  }
 }
