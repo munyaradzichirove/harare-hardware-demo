@@ -1,0 +1,7 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "harare-hardware-demo",
+  "compatibility_date": "2026-12-03",
+  "observability": { "enabled": true },
+  "assets": { "directory": "." }
+}
