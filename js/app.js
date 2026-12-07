@@ -284,6 +284,24 @@ function showFormMessage(text, type) {
   formMessage.hidden = false;
 }
 
+// The Turnstile widget puts its token in a hidden input inside the form.
+// Returns '' until the visitor has passed the (usually invisible) check.
+function getTurnstileToken() {
+  const input = form.querySelector('input[name="cf-turnstile-response"]');
+  return input ? input.value : '';
+}
+
+// Shows or clears the message under the Turnstile widget
+const turnstileError = document.getElementById('turnstile-error');
+function setTurnstileError(text) {
+  turnstileError.textContent = text;
+}
+
+// Asks Turnstile for a fresh token; each token can only be verified once
+function resetTurnstile() {
+  if (typeof turnstile !== 'undefined') turnstile.reset();
+}
+
 // Collects the form values into a plain object for JSON
 function buildPayload() {
   const data = Object.fromEntries(new FormData(form));
@@ -296,6 +314,7 @@ function buildPayload() {
     message: data.message.trim(),
     page: window.location.href,
     submittedAt: new Date().toISOString(),
+    turnstileToken: getTurnstileToken(), // checked by the Worker before anything else
   };
   if (!quantityField.hidden && data.quantity) payload.quantity = Number(data.quantity);
   return payload;
@@ -312,9 +331,17 @@ form.addEventListener('submit', async (event) => {
     return;
   }
 
+  // 2) Spam check: wait for the Turnstile token before sending for real.
+  //    (Demo mode sends nothing, so it doesn't need a token.)
+  setTurnstileError('');
+  if (ENQUIRY_ENDPOINT && !getTurnstileToken()) {
+    setTurnstileError('Please wait for the verification to finish, then try again.');
+    return;
+  }
+
   const payload = buildPayload();
 
-  // 2) Lock the button while sending
+  // 3) Lock the button while sending
   submitBtn.disabled = true;
   submitBtn.textContent = 'Sending…';
 
@@ -324,7 +351,7 @@ form.addEventListener('submit', async (event) => {
       console.log('[Demo mode] Enquiry payload:', payload);
       showFormMessage('Thanks! This form is in demo mode, so nothing was sent. (The enquiry was logged to the browser console.)', 'success');
     } else {
-      // 3) Real mode: POST JSON to the Worker
+      // 4) Real mode: POST JSON to the Worker
       const response = await fetch(ENQUIRY_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -343,7 +370,7 @@ form.addEventListener('submit', async (event) => {
       showFormMessage('Thanks! Your enquiry has been sent. We will reply as soon as we can.', 'success');
     }
 
-    // 4) Reset after success
+    // 5) Reset after success
     form.reset();
     updateQuantityVisibility();
     Object.keys(validators).forEach((id) => clearError(document.getElementById(id)));
@@ -352,8 +379,10 @@ form.addEventListener('submit', async (event) => {
     console.error(error);
     showFormMessage(GENERIC_SEND_ERROR, 'error');
   } finally {
+    // Runs after success AND errors: unlock the button and get a fresh token
     submitBtn.disabled = false;
     submitBtn.textContent = 'Send enquiry';
+    resetTurnstile();
     formMessage.focus();
   }
 });

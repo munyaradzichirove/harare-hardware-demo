@@ -404,8 +404,7 @@ textarea { resize: vertical; min-height: 120px; }
   background: #fffafa;
 }
 
-.turnstile-placeholder:empty { display: none; }
-.turnstile-placeholder { margin: 0.5rem 0 1rem; }
+.turnstile-wrap { margin: 0.5rem 0 0.5rem; min-height: 65px; } /* widget is ~65px tall */
 
 .form-actions { margin-top: 0.5rem; }
 .form-actions .btn { width: 100%; }

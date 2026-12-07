@@ -133,13 +133,15 @@
           </div>
 
           <!--
-            CLOUDFLARE TURNSTILE PLACEHOLDER
-            Later, add the Turnstile widget here, for example:
-              <div class="cf-turnstile" data-sitekey="YOUR_PUBLIC_SITE_KEY"></div>
-            plus the Turnstile script tag, and verify the token in the Worker.
-            The site key is public; the secret key belongs only in the Worker.
+            CLOUDFLARE TURNSTILE (spam protection)
+            The widget adds a hidden input "cf-turnstile-response" with a token;
+            js/app.js sends it and the Worker verifies it with the secret key.
+            The site key below is public; the secret is a Worker secret only.
           -->
-          <div id="turnstile-container" class="turnstile-placeholder"></div>
+          <div class="turnstile-wrap">
+            <div class="cf-turnstile" data-sitekey="PASTE_SITE_KEY_HERE" data-theme="auto"></div>
+            <p class="field-error" id="turnstile-error"></p>
+          </div>
 
           <div class="form-actions">
             <button type="submit" class="btn btn-primary btn-lg" id="submit-btn">Send enquiry</button>
@@ -190,5 +192,6 @@
   </footer>
 
   <script src="js/app.js" defer></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </body>
 </html>

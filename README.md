@@ -78,10 +78,6 @@ The JSON body looks like this:
 
 `quantity` is only included for quote requests.
 
-### Cloudflare Turnstile
-
-`index.html` has a commented placeholder, `<div id="turnstile-container">`, inside the form where the Turnstile widget goes. The **site key** is public and can go in the HTML. The **secret key** belongs only in the Worker, as a Worker secret, and never in this repo.
-
 ## Enquiry emails
 
 The enquiry form sends real emails:
@@ -104,6 +100,19 @@ Things to know:
 - **`.assetsignore`** keeps `src/`, `wrangler.jsonc`, `README.md` and other project files from being published as website files.
 - **Test real sending on the deployed site.** Local tools like `npx serve` don't run the Worker, so the form shows an error there. `npx wrangler dev` runs it, but local dev may not actually deliver email.
 - **Logs:** if sending fails, the error is logged. See it under the Worker's **Observability / Logs** tab in the Cloudflare dashboard.
+
+## Spam protection (Turnstile)
+
+The enquiry form is protected by Cloudflare Turnstile:
+
+1. **Browser:** the widget in `index.html` gives the visitor a token. `js/app.js` sends it as `turnstileToken` with the enquiry. If there's no token yet, the form asks the visitor to wait.
+2. **Worker:** `src/index.js` checks the token with Cloudflare's `siteverify` endpoint **before** validating or emailing anything. A missing token gets a 400, and a failed check gets a 403.
+3. **Fresh tokens:** after each submit attempt the widget is reset, because each token can only be verified once.
+
+Keys and settings:
+- **Site key (public):** it goes in `index.html` as `data-sitekey` on the `cf-turnstile` div. Replace `PASTE_SITE_KEY_HERE` with your widget's site key.
+- **Secret key (private):** it's stored as the Worker secret `TURNSTILE_SECRET`, set in the Cloudflare dashboard under the Worker's **Settings → Variables and Secrets**. It must never go in this repo, `wrangler.jsonc` or `.dev.vars`. If it's missing, the form returns a "please email us" error and the Worker logs why.
+- **Widget mode** (Managed, Non-interactive or Invisible) and allowed hostnames are set in the **Turnstile** dashboard, not in code. Add `demo.obsidianxi.cloud`, plus the `*.workers.dev` hostname if you test there, to the widget's hostnames.
 
 ## Deploy to Cloudflare Pages
 

@@ -3,8 +3,9 @@
    - POST /api/contact  -> validate the enquiry and email it
    - everything else    -> serve the static site (env.ASSETS)
 
-   Settings come from wrangler.jsonc:
+   Settings come from wrangler.jsonc and the dashboard:
      env.FROM_ADDRESS, env.TO_ADDRESS, env.SHOP_NAME  (vars)
+     env.TURNSTILE_SECRET                             (Worker secret, set in the dashboard)
      env.CONTACT_EMAIL                                (send_email binding)
      env.ASSETS                                       (static files)
    ========================================================= */
@@ -14,6 +15,9 @@ import { EmailMessage } from 'cloudflare:email';
 
 // The only enquiry types the form is allowed to send
 const ENQUIRY_TYPES = ['General enquiry', 'Quote request', 'Product question', 'Delivery', 'Support'];
+
+// Cloudflare's endpoint for checking Turnstile tokens
+const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
 
 // Reject request bodies bigger than this (bytes); a real enquiry is far smaller
 const MAX_BODY_BYTES = 20_000;
@@ -55,14 +59,18 @@ async function handleContact(request, env) {
     return json({ ok: false, error: 'We could not read your enquiry. Please try again.' }, 400);
   }
 
-  // 2) Validate on the server (never trust the browser's checks alone)
+  // 2) Spam check with Turnstile, BEFORE validating or sending anything
+  const spamCheck = await verifyTurnstile(data.turnstileToken, request, env);
+  if (spamCheck) return spamCheck; // an error response; stop here
+
+  // 3) Validate on the server (never trust the browser's checks alone)
   const result = validate(data);
   if (result.error) {
     return json({ ok: false, error: result.error }, 400);
   }
   const enquiry = result.value;
 
-  // 3) Build the raw email and send it through Email Routing
+  // 4) Build the raw email and send it through Email Routing
   try {
     const raw = buildEmail(enquiry, env);
     const message = new EmailMessage(env.FROM_ADDRESS, env.TO_ADDRESS, raw);
@@ -77,6 +85,51 @@ async function handleContact(request, env) {
   }
 
   return json({ ok: true });
+}
+
+/* ---------- Turnstile (spam protection) ---------- */
+
+// Returns null if the token is valid, otherwise a JSON error Response.
+async function verifyTurnstile(token, request, env) {
+  // a) The browser must send the token the widget gave it
+  if (typeof token !== 'string' || !token.trim()) {
+    return json({ ok: false, error: 'Please complete the verification and try again.' }, 400);
+  }
+
+  // b) The secret is a Worker secret (dashboard: Settings -> Variables and Secrets).
+  //    If it's missing, that's a setup problem, not the visitor's fault.
+  if (!env.TURNSTILE_SECRET) {
+    console.error('TURNSTILE_SECRET is not set: add it as a Worker secret to enable the enquiry form.');
+    return json({ ok: false, error: `Could not send your enquiry right now. Please email ${env.FROM_ADDRESS}.` }, 500);
+  }
+
+  // c) Ask Cloudflare whether the token is genuine (sent as form data)
+  const form = new FormData();
+  form.append('secret', env.TURNSTILE_SECRET);
+  form.append('response', token);
+  const ip = request.headers.get('CF-Connecting-IP');
+  if (ip) form.append('remoteip', ip);
+
+  let outcome;
+  try {
+    const response = await fetch(TURNSTILE_VERIFY_URL, { method: 'POST', body: form });
+    outcome = await response.json();
+  } catch (error) {
+    // Couldn't reach or read siteverify; log the error only (never the secret)
+    console.error('Turnstile verification request failed:', error);
+    return json({ ok: false, error: `Could not send your enquiry right now. Please email ${env.FROM_ADDRESS}.` }, 500);
+  }
+
+  // d) Only success === true counts as a pass
+  if (outcome.success !== true) {
+    console.error('Turnstile verification failed:', outcome['error-codes']);
+    return json({
+      ok: false,
+      error: `Verification failed. Please refresh the page and try again, or email ${env.FROM_ADDRESS}.`,
+    }, 403);
+  }
+
+  return null; // passed
 }
 
 /* ---------- Validation ---------- */
