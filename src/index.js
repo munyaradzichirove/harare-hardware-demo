@@ -1,5 +1,6 @@
 /* =========================================================
    Harare Hardware demo: Cloudflare Worker
+   - GET  /api/products -> product list from the D1 database (env.DB)
    - POST /api/contact  -> validate the enquiry and email it
    - everything else    -> serve the static site (env.ASSETS)
 
@@ -7,6 +8,7 @@
      env.FROM_ADDRESS, env.TO_ADDRESS, env.SHOP_NAME  (vars)
      env.TURNSTILE_SECRET                             (Worker secret, set in the dashboard)
      env.CONTACT_EMAIL                                (send_email binding)
+     env.DB                                           (D1 database, products table)
      env.ASSETS                                       (static files)
    ========================================================= */
 
@@ -28,7 +30,13 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // Our one API route
+    if (url.pathname === '/api/products') {
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        return json({ ok: false, error: 'Method not allowed. Use GET.' }, 405, { Allow: 'GET, HEAD' });
+      }
+      return handleProducts(env);
+    }
+
     if (url.pathname === '/api/contact') {
       if (request.method !== 'POST') {
         return json({ ok: false, error: 'Method not allowed. Use POST.' }, 405, { Allow: 'POST' });
@@ -40,6 +48,24 @@ export default {
     return env.ASSETS.fetch(request);
   },
 };
+
+/* ---------- GET /api/products ---------- */
+
+// Same fields, in the same order, as data/products.json, so the site can use either
+const PRODUCTS_SQL =
+  'SELECT id, sku, name, category, description, price, stock, image FROM products ORDER BY id';
+
+async function handleProducts(env) {
+  try {
+    const { results } = await env.DB.prepare(PRODUCTS_SQL).all();
+    // A plain array, like products.json; browsers and Cloudflare may cache it for 60 seconds
+    return json(results, 200, { 'Cache-Control': 'public, max-age=60' });
+  } catch (error) {
+    console.error('Loading products from D1 failed:', error);
+    // no-store (the json() default), so an error is never cached; the site falls back to products.json
+    return json({ ok: false, error: 'Could not load products.' }, 500);
+  }
+}
 
 /* ---------- POST /api/contact ---------- */
 

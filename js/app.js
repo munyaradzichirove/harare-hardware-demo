@@ -11,9 +11,11 @@
 
 /* ---------- 1. Settings ---------- */
 
-// Where products come from. Later, change this to the Worker URL,
-// e.g. 'https://api.obsidianxi.cloud/api/products'
-const PRODUCTS_URL = 'data/products.json';
+// Where products come from: the Worker reads them from the D1 database.
+const PRODUCTS_URL = '/api/products';
+
+// Static copy used if the API fails, so the shop never shows an empty list
+const PRODUCTS_FALLBACK_URL = 'data/products.json';
 
 // Where enquiries are POSTed: the Worker in src/index.js handles this path.
 // Set to '' for demo mode (nothing is sent, the payload is logged instead).
@@ -37,11 +39,22 @@ const state = {
 
 /* ---------- 2. Data loading ---------- */
 
-// The ONLY place that fetches products. To switch to the Worker API,
-// change PRODUCTS_URL above; if the API wraps the list (e.g. { products: [...] }),
-// adjust the last line here and nothing else needs to change.
+// The ONLY place that fetches products. Tries the API first; if it fails or
+// returns no products, uses the static JSON file instead.
 async function getProducts() {
-  const response = await fetch(PRODUCTS_URL, { headers: { Accept: 'application/json' } });
+  try {
+    const products = await fetchProductList(PRODUCTS_URL);
+    if (products.length > 0) return products;
+    console.warn('Products API returned no products; using the static fallback.');
+  } catch (error) {
+    console.warn('Products API failed; using the static fallback.', error);
+  }
+  return fetchProductList(PRODUCTS_FALLBACK_URL);
+}
+
+// Fetches one URL and returns its list of products (throws if the request fails)
+async function fetchProductList(url) {
+  const response = await fetch(url, { headers: { Accept: 'application/json' } });
   if (!response.ok) {
     throw new Error(`Products request failed (${response.status})`);
   }

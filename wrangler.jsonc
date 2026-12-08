@@ -13,6 +13,15 @@
     { "name": "CONTACT_EMAIL", "destination_address": "chirovemunyaradzi@gmail.com" }
   ],
 
+  // D1 database holding the products table (see migrations/); read as env.DB
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "harare-hardware-db",
+      "database_id": "d980f73f-d841-4dc1-aa32-80659b26b813"
+    }
+  ],
+
   // Plain settings (not secrets) read by src/index.js
   "vars": {
     "FROM_ADDRESS": "contact@obsidianxi.cloud",
