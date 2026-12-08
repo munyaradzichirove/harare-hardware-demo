@@ -452,7 +452,7 @@ textarea { resize: vertical; min-height: 120px; }
 .site-footer {
   background: #1f2933;
   color: #e4e7eb;
-  padding: 1.5rem 0;
+  padding: 1.5rem 0 6rem; /* extra bottom space so the Zoho SalesIQ chat bubble doesn't cover footer text */
   font-size: 0.95rem;
 }
 .footer-inner { display: flex; flex-direction: column; gap: 0.25rem; }
