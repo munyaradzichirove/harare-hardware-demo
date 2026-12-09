@@ -22,6 +22,12 @@
     }
   ],
 
+  // Private R2 bucket with product images (keys like products/paint.svg); read as env.IMAGES.
+  // No public/r2.dev access: images are served only through the Worker at /img/<key>
+  "r2_buckets": [
+    { "binding": "IMAGES", "bucket_name": "harare-hardware-images" }
+  ],
+
   // Plain settings (not secrets) read by src/index.js
   "vars": {
     "FROM_ADDRESS": "contact@obsidianxi.cloud",
