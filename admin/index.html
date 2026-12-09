@@ -22,13 +22,23 @@
           <span class="brand-tagline">Admin</span>
         </span>
       </a>
+      <!-- Profile menu: the button shows who is signed in; the panel has details and Log out -->
       <div class="whoami" id="whoami" hidden>
-        <span class="whoami-text">
-          <span class="whoami-name" id="whoami-name"></span>
-          <span class="visually-hidden">, role:</span>
-          <span class="badge" id="whoami-role"></span>
-        </span>
-        <a class="btn btn-outline btn-sm" href="/cdn-cgi/access/logout">Log out</a>
+        <button class="profile-button" type="button" id="profile-button" aria-expanded="false" aria-controls="profile-menu">
+          <span class="whoami-text">
+            <span class="whoami-name" id="whoami-name"></span>
+            <span class="visually-hidden">, role:</span>
+            <span class="badge" id="whoami-role"></span>
+          </span>
+          <span class="caret" aria-hidden="true"></span>
+          <span class="visually-hidden">Profile menu</span>
+        </button>
+        <div class="profile-menu" id="profile-menu" hidden>
+          <p class="profile-name" id="profile-name"></p>
+          <p class="profile-email" id="profile-email"></p>
+          <p><span class="badge" id="profile-role"></span></p>
+          <a class="btn btn-outline btn-block" id="profile-logout" href="/cdn-cgi/access/logout">Log out</a>
+        </div>
       </div>
     </div>
     <nav class="container tabs" id="tabs" role="tablist" aria-label="Admin sections" hidden>

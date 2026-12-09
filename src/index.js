@@ -68,6 +68,12 @@ export default {
     const path = url.pathname;
     const isAdminPath = path === '/api/admin' || path.startsWith(ADMIN_PREFIX);
 
+    // 0) /api/admin and /api/admin/ in a browser: go to the admin page instead.
+    //    (A redirect reveals nothing, and /admin/ is itself behind Cloudflare Access.)
+    if ((path === '/api/admin' || path === ADMIN_PREFIX) && (request.method === 'GET' || request.method === 'HEAD')) {
+      return Response.redirect(new URL('/admin/', url).toString(), 302);
+    }
+
     // 1) The lock: nothing under /api/admin/ runs without passing requireAdmin()
     let admin = null;
     if (isAdminPath) {
@@ -79,8 +85,12 @@ export default {
     // 2) Find the route
     const matches = compiledRoutes.filter((route) => route.regex.test(path));
     if (matches.length === 0) {
-      if (isAdminPath) return json({ ok: false, error: 'Not found.' }, 404);
-      return env.ASSETS.fetch(request); // static site, unchanged
+      // API and image paths never get the HTML 404 page
+      if (path === '/api' || path.startsWith('/api/')) return json({ ok: false, error: 'Not found.' }, 404);
+      if (path === '/img' || path.startsWith('/img/')) return new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      // Everything else is the static site. Unknown paths get 404.html with
+      // status 404 (assets "not_found_handling" in wrangler.jsonc).
+      return env.ASSETS.fetch(request);
     }
 
     const route = matches.find((r) => r.method === request.method);

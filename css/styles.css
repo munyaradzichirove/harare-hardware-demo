@@ -462,3 +462,9 @@ textarea { resize: vertical; min-height: 120px; }
 @media (min-width: 768px) {
   .footer-inner { flex-direction: row; justify-content: space-between; align-items: center; }
 }
+
+/* ---------- 404 page (404.html) ---------- */
+.not-found { min-height: 60vh; padding-top: 3rem; padding-bottom: 4rem; text-align: center; }
+.not-found-code { margin: 0; font-size: 4rem; font-weight: 800; line-height: 1; color: var(--accent); }
+.not-found h1 { margin-top: 0.5rem; }
+.not-found-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 1.5rem; }

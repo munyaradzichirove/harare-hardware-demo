@@ -11,8 +11,9 @@
   "workers_dev": false,
   "preview_urls": false,
 
-  // Static site files; the Worker serves them via env.ASSETS
-  "assets": { "directory": "./", "binding": "ASSETS" },
+  // Static site files; the Worker serves them via env.ASSETS.
+  // Unknown page paths get 404.html with status 404 (API paths are handled in src/index.js).
+  "assets": { "directory": "./", "binding": "ASSETS", "not_found_handling": "404-page" },
 
   // Lets the Worker send email through Email Routing, only to this verified address
   "send_email": [

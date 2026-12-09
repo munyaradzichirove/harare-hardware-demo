@@ -176,13 +176,44 @@ function showSessionExpired() {
 }
 
 function renderWhoami() {
+  const role = ROLE_LABELS[state.me.role] || state.me.role;
+  // textContent only: names and emails are shown as plain text
   $('whoami-name').textContent = state.me.name || state.me.email;
-  $('whoami-name').title = state.me.email;
-  $('whoami-role').textContent = ROLE_LABELS[state.me.role] || state.me.role;
+  $('whoami-role').textContent = role;
+  $('profile-name').textContent = state.me.name || state.me.email;
+  $('profile-email').textContent = state.me.email;
+  $('profile-role').textContent = role;
   $('whoami').hidden = false;
 }
 
+/* ---------- Profile menu ---------- */
+
+function setProfileMenu(open, { focusButton = false } = {}) {
+  $('profile-menu').hidden = !open;
+  $('profile-button').setAttribute('aria-expanded', String(open));
+  if (!open && focusButton) $('profile-button').focus();
+}
+
+function wireProfileMenu() {
+  $('profile-button').addEventListener('click', () => {
+    setProfileMenu($('profile-menu').hidden);
+  });
+  // Close on a click or tap anywhere outside the menu
+  document.addEventListener('click', (event) => {
+    if (!$('profile-menu').hidden && !$('whoami').contains(event.target)) setProfileMenu(false);
+  });
+  // Close on Esc, and give focus back to the button
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !$('profile-menu').hidden) setProfileMenu(false, { focusButton: true });
+  });
+  // Close when keyboard focus leaves it (Tab past Log out)
+  $('whoami').addEventListener('focusout', (event) => {
+    if (event.relatedTarget && !$('whoami').contains(event.relatedTarget)) setProfileMenu(false);
+  });
+}
+
 function wireEvents() {
+  wireProfileMenu();
   // Close buttons and Cancel in every dialog
   for (const button of document.querySelectorAll('dialog [data-close]')) {
     button.addEventListener('click', () => button.closest('dialog').close());

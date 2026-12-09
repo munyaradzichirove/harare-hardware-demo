@@ -158,7 +158,43 @@ main:focus { outline: none; }
 .brand-name { font-weight: 800; font-size: 1.05rem; }
 .brand-tagline { font-size: 0.8rem; color: var(--text-muted); }
 
-.whoami { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+.whoami { position: relative; display: flex; align-items: center; min-width: 0; }
+
+/* Profile button (name + role) and its menu */
+.profile-button {
+  display: flex; align-items: center; gap: 0.5rem;
+  min-height: var(--tap); min-width: var(--tap);
+  padding: 0.3rem 0.5rem 0.3rem 0.75rem;
+  font: inherit; color: var(--text);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.profile-button:hover { border-color: var(--text-muted); }
+.profile-button[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-tint); }
+.caret {
+  width: 0.55rem; height: 0.55rem; flex: none;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.15s;
+}
+.profile-button[aria-expanded="true"] .caret { transform: rotate(225deg) translateY(-2px); }
+
+.profile-menu {
+  position: absolute; top: calc(100% + 0.4rem); right: 0; z-index: 30;
+  width: max-content; min-width: 14rem;
+  max-width: calc(100vw - 2rem);
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 10px 30px rgba(16, 24, 40, 0.15);
+}
+.profile-menu p + p { margin-top: 0.35rem; }
+.profile-name { font-weight: 700; overflow-wrap: anywhere; }
+.profile-email { font-size: 0.9rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.profile-menu .btn-block { margin-top: 0.9rem; }
 .whoami-text { display: flex; flex-direction: column; align-items: flex-end; gap: 0.15rem; min-width: 0; }
 .whoami-name {
   font-weight: 600; font-size: 0.9rem;
