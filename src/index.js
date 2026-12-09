@@ -32,6 +32,7 @@ import { getImage } from './handlers/images.js';
 import { listAllProducts, createProduct, updateProduct, deleteProduct } from './handlers/admin-products.js';
 import { uploadImage } from './handlers/admin-upload.js';
 import { getMe, listUsers, createUser, updateUser, deactivateUser } from './handlers/admin-users.js';
+import { listAudit } from './handlers/admin-audit.js';
 
 /* ---------- Routes ---------- */
 
@@ -54,6 +55,7 @@ const routes = {
   'POST /api/admin/users': { handler: createUser, permission: 'users.manage' },
   'PUT /api/admin/users/:id': { handler: updateUser, permission: 'users.manage' },
   'DELETE /api/admin/users/:id': { handler: deactivateUser, permission: 'users.manage' },
+  'GET /api/admin/audit': { handler: listAudit, permission: 'users.manage' },
 };
 
 const ADMIN_PREFIX = '/api/admin/';

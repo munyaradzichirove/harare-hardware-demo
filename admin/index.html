@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#c2410c">
+  <title>Admin | Harare Hardware</title>
+  <link rel="icon" href="/images/power-tools.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script src="/admin/admin.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="admin-header">
+    <div class="container header-inner">
+      <a class="brand" href="/admin/">
+        <span class="brand-mark" aria-hidden="true">HH</span>
+        <span class="brand-text">
+          <span class="brand-name">Harare Hardware</span>
+          <span class="brand-tagline">Admin</span>
+        </span>
+      </a>
+      <div class="whoami" id="whoami" hidden>
+        <span class="whoami-text">
+          <span class="whoami-name" id="whoami-name"></span>
+          <span class="visually-hidden">, role:</span>
+          <span class="badge" id="whoami-role"></span>
+        </span>
+        <a class="btn btn-outline btn-sm" href="/cdn-cgi/access/logout">Log out</a>
+      </div>
+    </div>
+    <nav class="container tabs" id="tabs" role="tablist" aria-label="Admin sections" hidden>
+      <button class="tab" type="button" role="tab" id="tab-products" aria-controls="panel-products" data-tab="products">Products</button>
+      <button class="tab" type="button" role="tab" id="tab-users" aria-controls="panel-users" data-tab="users" hidden>Users</button>
+      <button class="tab" type="button" role="tab" id="tab-activity" aria-controls="panel-activity" data-tab="activity" hidden>Activity</button>
+    </nav>
+  </header>
+
+  <main id="main" class="container" tabindex="-1">
+    <!-- Shown while /api/admin/me loads, or if it fails -->
+    <div class="page-state" id="page-state" role="status">
+      <p class="loading">Loading…</p>
+    </div>
+
+    <!-- PRODUCTS -->
+    <section class="panel" id="panel-products" role="tabpanel" aria-labelledby="tab-products" hidden>
+      <div class="panel-head">
+        <h1>Products</h1>
+        <button class="btn btn-primary" type="button" id="product-add" hidden>Add product</button>
+      </div>
+
+      <div class="toolbar">
+        <div class="field">
+          <label for="product-search">Search</label>
+          <input id="product-search" type="search" placeholder="Name or SKU" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="product-category">Category</label>
+          <select id="product-category">
+            <option value="">All categories</option>
+          </select>
+        </div>
+        <label class="check">
+          <input id="product-show-hidden" type="checkbox">
+          <span>Show hidden</span>
+        </label>
+      </div>
+
+      <p class="muted" id="product-readonly" hidden>You can view products. Your role can't change them.</p>
+      <p class="muted list-count" id="product-count" aria-live="polite"></p>
+      <div id="product-list" class="list-area"></div>
+    </section>
+
+    <!-- USERS -->
+    <section class="panel" id="panel-users" role="tabpanel" aria-labelledby="tab-users" hidden>
+      <div class="panel-head">
+        <h1>Users</h1>
+        <button class="btn btn-primary" type="button" id="user-add">Add user</button>
+      </div>
+      <div class="notice" id="user-access-note" role="status" hidden>
+        <p id="user-access-note-text"></p>
+        <button class="btn btn-outline btn-sm" type="button" id="user-access-note-close">Got it</button>
+      </div>
+      <div id="user-list" class="list-area"></div>
+    </section>
+
+    <!-- ACTIVITY -->
+    <section class="panel" id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" hidden>
+      <div class="panel-head">
+        <h1>Activity</h1>
+        <button class="btn btn-outline" type="button" id="activity-refresh">Refresh</button>
+      </div>
+      <ol class="activity" id="activity-list"></ol>
+      <div class="list-area" id="activity-state"></div>
+      <button class="btn btn-outline btn-block" type="button" id="activity-more" hidden>Load older</button>
+    </section>
+  </main>
+
+  <!-- Product form (add and edit) -->
+  <dialog class="dialog" id="product-dialog" aria-labelledby="product-dialog-title">
+    <form id="product-form" novalidate>
+      <div class="dialog-head">
+        <h2 id="product-dialog-title">Add product</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Close">×</button>
+      </div>
+      <div class="dialog-body">
+        <div class="form-error" id="product-form-error" role="alert" hidden></div>
+        <div class="form-grid">
+          <div class="field field-full">
+            <label for="pf-name">Name</label>
+            <input id="pf-name" name="name" type="text" maxlength="120" required>
+            <p class="field-error" id="pf-name-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="pf-sku">SKU</label>
+            <input id="pf-sku" name="sku" type="text" maxlength="40" autocapitalize="characters" spellcheck="false" required>
+            <p class="field-hint">Letters, digits, - or _, e.g. PT-DRL-18V</p>
+            <p class="field-error" id="pf-sku-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="pf-category">Category</label>
+            <input id="pf-category" name="category" type="text" maxlength="60" list="pf-category-list" required>
+            <datalist id="pf-category-list"></datalist>
+            <p class="field-error" id="pf-category-error" hidden></p>
+          </div>
+          <div class="field field-full">
+            <label for="pf-description">Description</label>
+            <textarea id="pf-description" name="description" maxlength="1000" rows="3"></textarea>
+            <p class="field-error" id="pf-description-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="pf-price">Price (USD)</label>
+            <input id="pf-price" name="price" type="number" min="0" max="1000000" step="0.01" inputmode="decimal" required>
+            <p class="field-error" id="pf-price-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="pf-stock">Stock</label>
+            <input id="pf-stock" name="stock" type="number" min="0" max="1000000" step="1" inputmode="numeric" required>
+            <p class="field-error" id="pf-stock-error" hidden></p>
+          </div>
+          <div class="field field-full" id="pf-image-field">
+            <span class="label" id="pf-image-label">Image</span>
+            <div class="image-picker">
+              <div class="image-preview" id="pf-image-preview"><span class="muted">No image</span></div>
+              <div class="image-actions">
+                <label class="btn btn-outline" id="pf-file-label">
+                  Choose image
+                  <input id="pf-file" type="file" accept="image/jpeg,image/png,image/webp" class="visually-hidden" aria-describedby="pf-image-hint">
+                </label>
+                <button class="btn btn-outline" type="button" id="pf-image-remove" hidden>Remove image</button>
+                <p class="field-hint" id="pf-image-hint">JPEG, PNG or WebP, up to 2 MB. Uploaded when you save.</p>
+              </div>
+            </div>
+            <p class="field-error" id="pf-image-error" hidden></p>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-outline" type="button" data-close>Cancel</button>
+        <button class="btn btn-primary" type="submit" id="product-save">Save product</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- User form (add and edit) -->
+  <dialog class="dialog dialog-sm" id="user-dialog" aria-labelledby="user-dialog-title">
+    <form id="user-form" novalidate>
+      <div class="dialog-head">
+        <h2 id="user-dialog-title">Add user</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Close">×</button>
+      </div>
+      <div class="dialog-body">
+        <div class="form-error" id="user-form-error" role="alert" hidden></div>
+        <div class="field">
+          <label for="uf-email">Email</label>
+          <input id="uf-email" name="email" type="email" maxlength="254" autocomplete="off" spellcheck="false" required>
+          <p class="field-hint" id="uf-email-hint" hidden>Email can't be changed. To use another email, add a new user.</p>
+          <p class="field-error" id="uf-email-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="uf-name">Name</label>
+          <input id="uf-name" name="name" type="text" maxlength="100" autocomplete="off" required>
+          <p class="field-error" id="uf-name-error" hidden></p>
+        </div>
+        <div class="field">
+          <label for="uf-role">Role</label>
+          <select id="uf-role" name="role">
+            <option value="viewer">Viewer: read products</option>
+            <option value="editor">Editor: add and edit products, upload images</option>
+            <option value="owner">Owner: editor + hide products, manage users</option>
+            <option value="super_admin">Super admin: everything</option>
+          </select>
+          <p class="field-hint" id="uf-role-hint" hidden></p>
+          <p class="field-error" id="uf-role-error" hidden></p>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn btn-outline" type="button" data-close>Cancel</button>
+        <button class="btn btn-primary" type="submit" id="user-save">Add user</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Confirm step (instead of the browser's confirm()) -->
+  <dialog class="dialog dialog-sm" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <div class="dialog-head">
+      <h2 id="confirm-title">Are you sure?</h2>
+    </div>
+    <div class="dialog-body">
+      <p id="confirm-text"></p>
+      <div class="form-error" id="confirm-error" role="alert" hidden></div>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn btn-outline" type="button" id="confirm-cancel">Cancel</button>
+      <button class="btn btn-danger" type="button" id="confirm-ok">Confirm</button>
+    </div>
+  </dialog>
+
+  <!-- Short success messages -->
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+</body>
+</html>

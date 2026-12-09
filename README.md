@@ -135,6 +135,16 @@ Every product, user and image change writes a row to `audit_log`: who, what, whi
 
 > **Adding a user takes two steps.** Until Access sync is built, a new user must ALSO be added to the Cloudflare Access policy by hand (Zero Trust → Access → Applications → the admin app → Admins policy). Without that, Access stops them at its login page and the Worker never sees them.
 
+### The admin page: `/admin`
+
+`admin/index.html`, `admin/admin.css` and `admin/admin.js` (plain HTML/CSS/JS, like the shop). Cloudflare Access protects `/admin` too, so it only loads after sign-in. It asks `GET /api/admin/me` who you are and only shows what your role allows (the Worker still checks every request):
+
+- **Products:** search, category filter, "Show hidden"; add/edit with image upload (JPEG/PNG/WebP, max 2 MB); Hide (soft delete) with a confirm step, and Restore.
+- **Users** (`users.manage`): add, edit name/role, deactivate/reactivate.
+- **Activity** (`users.manage`): the audit log from `GET /api/admin/audit?limit=50&before=<id>`, newest first.
+
+Security headers for `/admin` (strict Content-Security-Policy, no framing, `noindex`) are in `_headers`. `workers_dev` and `preview_urls` are `false` in `wrangler.jsonc`, so the site is only served on the custom domain, where Access applies.
+
 Local development: `DEV_ADMIN_EMAIL` in `.dev.vars` skips Access on localhost only, but that email must still be an active user in the **local** D1 database.
 
 ## Deploy to Cloudflare Pages
