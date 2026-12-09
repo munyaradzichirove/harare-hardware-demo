@@ -32,6 +32,16 @@
   "vars": {
     "FROM_ADDRESS": "contact@obsidianxi.cloud",
     "TO_ADDRESS": "chirovemunyaradzi@gmail.com",
-    "SHOP_NAME": "Harare Hardware"
+    "SHOP_NAME": "Harare Hardware",
+
+    // Admin lock for /api/admin/* (src/lib/auth.js). While ACCESS_TEAM_DOMAIN or
+    // ACCESS_AUD is empty, every admin request gets 401. Fill these in only after
+    // Cloudflare Access protects /api/admin/*:
+    //   ACCESS_TEAM_DOMAIN  e.g. "yourteam.cloudflareaccess.com"
+    //   ACCESS_AUD          the Access application's "Application Audience (AUD) Tag"
+    //   ADMIN_EMAILS        comma-separated, e.g. "a@example.com, b@example.com"
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": "",
+    "ADMIN_EMAILS": ""
   }
 }

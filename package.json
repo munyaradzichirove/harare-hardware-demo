@@ -1,0 +1,9 @@
+{
+  "name": "harare-hardware-demo",
+  "private": true,
+  "type": "module",
+  "description": "Harare Hardware demo site on Cloudflare Workers",
+  "dependencies": {
+    "jose": "^6.3.1"
+  }
+}

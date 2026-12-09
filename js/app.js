@@ -14,7 +14,8 @@
 // Where products come from: the Worker reads them from the D1 database.
 const PRODUCTS_URL = '/api/products';
 
-// Static copy used if the API fails, so the shop never shows an empty list
+// Static copy used only if the API fails (network error, error status, bad data).
+// An empty list from the API is real: every product may have been deactivated.
 const PRODUCTS_FALLBACK_URL = 'data/products.json';
 
 // Where enquiries are POSTed: the Worker in src/index.js handles this path.
@@ -39,27 +40,30 @@ const state = {
 
 /* ---------- 2. Data loading ---------- */
 
-// The ONLY place that fetches products. Tries the API first; if it fails or
-// returns no products, uses the static JSON file instead.
+// The ONLY place that fetches products. Tries the API first and uses the static
+// JSON file only if the API errors. An empty list is returned as-is (no fallback).
 async function getProducts() {
   try {
-    const products = await fetchProductList(PRODUCTS_URL);
-    if (products.length > 0) return products;
-    console.warn('Products API returned no products; using the static fallback.');
+    return await fetchProductList(PRODUCTS_URL);
   } catch (error) {
     console.warn('Products API failed; using the static fallback.', error);
   }
   return fetchProductList(PRODUCTS_FALLBACK_URL);
 }
 
-// Fetches one URL and returns its list of products (throws if the request fails)
+// Fetches one URL and returns its list of products. Throws if the request
+// fails or the response isn't a list, so getProducts() can fall back.
 async function fetchProductList(url) {
   const response = await fetch(url, { headers: { Accept: 'application/json' } });
   if (!response.ok) {
     throw new Error(`Products request failed (${response.status})`);
   }
   const data = await response.json();
-  return Array.isArray(data) ? data : data.products || [];
+  const list = Array.isArray(data) ? data : data?.products;
+  if (!Array.isArray(list)) {
+    throw new Error('Products response was not a list');
+  }
+  return list;
 }
 
 /* ---------- 3. Product list ---------- */
