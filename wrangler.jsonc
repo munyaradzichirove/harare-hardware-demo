@@ -12,8 +12,16 @@
   "preview_urls": false,
 
   // Static site files; the Worker serves them via env.ASSETS.
-  // Unknown page paths get 404.html with status 404 (API paths are handled in src/index.js).
-  "assets": { "directory": "./", "binding": "ASSETS", "not_found_handling": "404-page" },
+  // Unknown page paths get 404.html with status 404.
+  // run_worker_first: /api and /img always go to the Worker FIRST. Without it,
+  // a browser opening e.g. /api/products in a tab (a "navigation" request) got
+  // the HTML 404 page from the assets layer before the Worker ever ran.
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api", "/api/*", "/img", "/img/*"]
+  },
 
   // Lets the Worker send email through Email Routing, only to this verified address
   "send_email": [
