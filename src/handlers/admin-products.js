@@ -1,15 +1,20 @@
 /* =========================================================
    Admin product API (only reached after requireAdmin() passes)
-   - GET    /api/admin/products      all products, including inactive
-   - POST   /api/admin/products      create
-   - PUT    /api/admin/products/:id  update (send every field)
-   - DELETE /api/admin/products/:id  soft delete (is_active = 0)
+   - GET    /api/admin/products      all products, including inactive  (products.read)
+   - POST   /api/admin/products      create                            (products.write)
+   - PUT    /api/admin/products/:id  update (send every field)         (products.write;
+                                     changing is_active also needs products.delete)
+   - DELETE /api/admin/products/:id  soft delete (is_active = 0)       (products.delete)
+
+   Every change is saved together with its audit_log row (see src/lib/audit.js).
 
    Every query is a prepared statement: values are passed with bind(),
    never pasted into the SQL text, so input can't change the query.
    ========================================================= */
 
-import { json, readJsonObject } from '../lib/http.js';
+import { json, readJsonObject, parseId, fieldErrors } from '../lib/http.js';
+import { auditChange, auditInsert, diff } from '../lib/audit.js';
+import { can } from '../lib/permissions.js';
 
 const COLUMNS = 'id, sku, name, category, description, price, stock, image, is_active, created_at, updated_at';
 
@@ -18,6 +23,8 @@ const IMAGE_PATH_PATTERN = /^(\/img\/products\/|images\/)[A-Za-z0-9_-][A-Za-z0-9
 const SKU_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 const MAX_PRICE = 1_000_000;
 const MAX_STOCK = 1_000_000;
+// Fields compared for the audit log
+const AUDITED_FIELDS = ['sku', 'name', 'category', 'description', 'price', 'stock', 'image', 'is_active'];
 
 /* ---------- Handlers ---------- */
 
@@ -36,14 +43,17 @@ export async function createProduct(request, env, { admin }) {
 
   if (await skuTaken(env, p.sku)) return fieldErrors({ sku: 'This SKU is already used by another product.' });
 
+  const isActive = p.is_active ?? 1;
   try {
-    const created = await env.DB.prepare(
-      `INSERT INTO products (sku, name, category, description, price, stock, image, is_active)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-       RETURNING ${COLUMNS}`,
-    )
-      .bind(p.sku, p.name, p.category, p.description, p.price, p.stock, p.image, p.is_active ?? 1)
-      .first();
+    const [insert] = await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO products (sku, name, category, description, price, stock, image, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         RETURNING ${COLUMNS}`,
+      ).bind(p.sku, p.name, p.category, p.description, p.price, p.stock, p.image, isActive),
+      auditInsert(env, admin, 'product.create', 'product:', { ...p, is_active: isActive }),
+    ]);
+    const created = insert.results[0];
     console.log(`Admin ${admin.email} created product ${created.id} (${created.sku})`);
     return json(created, 201);
   } catch (error) {
@@ -62,19 +72,33 @@ export async function updateProduct(request, env, { params, admin }) {
   if (checked.fields) return fieldErrors(checked.fields);
   const p = checked.value;
 
+  const before = await getProduct(env, id);
+  if (!before) return notFound();
+
+  // is_active: keep the current value unless the request sets it.
+  // Hiding or restoring a product is a delete-level action, not an edit.
+  const after = { ...p, is_active: p.is_active ?? before.is_active };
+  if (after.is_active !== before.is_active && !can(admin, 'products.delete')) {
+    return json({ ok: false, error: "Your role can't hide or restore products." }, 403);
+  }
+
   if (await skuTaken(env, p.sku, id)) return fieldErrors({ sku: 'This SKU is already used by another product.' });
 
+  const changes = diff(before, after, AUDITED_FIELDS);
+  if (Object.keys(changes).length === 0) return json(before); // nothing to save
+
   try {
-    // is_active: keep the current value unless the request sets it (lets an admin restore a product)
-    const updated = await env.DB.prepare(
-      `UPDATE products
-       SET sku = ?, name = ?, category = ?, description = ?, price = ?, stock = ?, image = ?,
-           is_active = COALESCE(?, is_active), updated_at = datetime('now')
-       WHERE id = ?
-       RETURNING ${COLUMNS}`,
-    )
-      .bind(p.sku, p.name, p.category, p.description, p.price, p.stock, p.image, p.is_active, id)
-      .first();
+    const [update] = await env.DB.batch([
+      env.DB.prepare(
+        `UPDATE products
+         SET sku = ?, name = ?, category = ?, description = ?, price = ?, stock = ?, image = ?,
+             is_active = ?, updated_at = datetime('now')
+         WHERE id = ?
+         RETURNING ${COLUMNS}`,
+      ).bind(p.sku, p.name, p.category, p.description, p.price, p.stock, p.image, after.is_active, id),
+      auditChange(env, admin, 'product.update', `product:${id}`, { sku: p.sku, changes }),
+    ]);
+    const updated = update.results[0];
     if (!updated) return notFound();
     console.log(`Admin ${admin.email} updated product ${id}`);
     return json(updated);
@@ -87,13 +111,15 @@ export async function deleteProduct(request, env, { params, admin }) {
   const id = parseId(params.id);
   if (!id) return notFound();
 
+  const before = await getProduct(env, id);
+  if (!before) return notFound();
+  if (before.is_active === 0) return json({ ok: true, id, is_active: 0 }); // already hidden
+
   // Soft delete: the row stays (orders, history) but the public site hides it
-  const row = await env.DB.prepare(
-    `UPDATE products SET is_active = 0, updated_at = datetime('now') WHERE id = ? RETURNING id`,
-  )
-    .bind(id)
-    .first();
-  if (!row) return notFound();
+  await env.DB.batch([
+    env.DB.prepare(`UPDATE products SET is_active = 0, updated_at = datetime('now') WHERE id = ?`).bind(id),
+    auditChange(env, admin, 'product.delete', `product:${id}`, { sku: before.sku, name: before.name }),
+  ]);
   console.log(`Admin ${admin.email} deactivated product ${id}`);
   return json({ ok: true, id, is_active: 0 });
 }
@@ -167,21 +193,16 @@ function toNumber(value) {
   return null;
 }
 
+async function getProduct(env, id) {
+  return env.DB.prepare(`SELECT ${COLUMNS} FROM products WHERE id = ?`).bind(id).first();
+}
+
 async function skuTaken(env, sku, exceptId = 0) {
   const row = await env.DB.prepare('SELECT id FROM products WHERE sku = ? AND id != ?').bind(sku, exceptId).first();
   return row !== null;
 }
 
-// "/api/admin/products/7" -> 7; anything that isn't a plain positive number -> null
-function parseId(value) {
-  return /^[1-9]\d{0,9}$/.test(value || '') ? Number(value) : null;
-}
-
 /* ---------- Responses ---------- */
-
-function fieldErrors(fields) {
-  return json({ ok: false, error: 'Please fix the highlighted fields.', fields }, 400);
-}
 
 function notFound() {
   return json({ ok: false, error: 'Product not found.' }, 404);

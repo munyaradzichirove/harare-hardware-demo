@@ -111,6 +111,32 @@ Keys and settings:
 - **Secret key (private):** it's stored as the Worker secret `TURNSTILE_SECRET`, set in the Cloudflare dashboard under the Worker's **Settings → Variables and Secrets**. It must never go in this repo, `wrangler.jsonc` or `.dev.vars`. If it's missing, the form returns a "please email us" error and the Worker logs why.
 - **Widget mode** (Managed, Non-interactive or Invisible) and allowed hostnames are set in the **Turnstile** dashboard, not in code. Add `demo.obsidianxi.cloud`, plus the `*.workers.dev` hostname if you test there, to the widget's hostnames.
 
+## Admin access and roles
+
+The admin API (`/api/admin/*`) has two locks:
+
+1. **Cloudflare Access** decides who may sign in at all. The Worker re-checks the Access token (`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` in `wrangler.jsonc`).
+2. **The `users` table in D1** decides what each signed-in person may do. The email must belong to an active user, or the request gets 403.
+
+| Role | Can |
+| --- | --- |
+| `viewer` | read products |
+| `editor` | viewer + create/edit products, upload images |
+| `owner` | editor + hide/restore products, manage users (but never a `super_admin`) |
+| `super_admin` | everything, including `features.manage` |
+
+The permissions live in one place: `src/lib/permissions.js`. Each admin route in `src/index.js` names the permission it needs.
+
+Endpoints: `GET /api/admin/me` (any admin user), and `GET/POST /api/admin/users`, `PUT/DELETE /api/admin/users/:id` (needs `users.manage`). DELETE only deactivates a user.
+
+Rules: nobody can change their own role or deactivate themselves; only a `super_admin` can add, change or remove a `super_admin`; the last active `super_admin` can never be demoted or deactivated (a database trigger enforces this too).
+
+Every product, user and image change writes a row to `audit_log`: who, what, which record, and a short JSON of the change.
+
+> **Adding a user takes two steps.** Until Access sync is built, a new user must ALSO be added to the Cloudflare Access policy by hand (Zero Trust → Access → Applications → the admin app → Admins policy). Without that, Access stops them at its login page and the Worker never sees them.
+
+Local development: `DEV_ADMIN_EMAIL` in `.dev.vars` skips Access on localhost only, but that email must still be an active user in the **local** D1 database.
+
 ## Deploy to Cloudflare Pages
 
 ### 1. Push to a private GitHub repo

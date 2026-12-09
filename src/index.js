@@ -7,26 +7,31 @@
 
    SECURITY: every path under /api/admin/ goes through requireAdmin() FIRST,
    before any route is matched, so admin routes are locked by default
-   (401 until Cloudflare Access is configured; see src/lib/auth.js).
+   (401 until Cloudflare Access is configured, 403 unless the email is an
+   active user in D1; see src/lib/auth.js). Then every admin route must
+   name the permission it needs (src/lib/permissions.js); the Worker won't
+   start if one doesn't, and the request gets 403 if the role lacks it.
 
    Bindings and settings (wrangler.jsonc, .dev.vars, dashboard):
-     env.DB            D1 database (products table)
+     env.DB            D1 database (products, users, audit_log tables)
      env.IMAGES        R2 bucket (product images)
      env.ASSETS        static files
      env.CONTACT_EMAIL send_email binding
      env.FROM_ADDRESS, env.TO_ADDRESS, env.SHOP_NAME           vars
-     env.ACCESS_TEAM_DOMAIN, env.ACCESS_AUD, env.ADMIN_EMAILS  vars (admin lock)
+     env.ACCESS_TEAM_DOMAIN, env.ACCESS_AUD                    vars (admin lock)
      env.TURNSTILE_SECRET  Worker secret
      env.DEV_ADMIN_EMAIL   .dev.vars only, local admin bypass
    ========================================================= */
 
 import { requireAdmin } from './lib/auth.js';
 import { json } from './lib/http.js';
+import { can, ANY_ADMIN } from './lib/permissions.js';
 import { listProducts } from './handlers/products.js';
 import { handleContact } from './handlers/contact.js';
 import { getImage } from './handlers/images.js';
 import { listAllProducts, createProduct, updateProduct, deleteProduct } from './handlers/admin-products.js';
 import { uploadImage } from './handlers/admin-upload.js';
+import { getMe, listUsers, createUser, updateUser, deactivateUser } from './handlers/admin-users.js';
 
 /* ---------- Routes ---------- */
 
@@ -38,12 +43,17 @@ const routes = {
   'GET /img/*': getImage,
   'HEAD /img/*': getImage,
 
-  // Admin (requireAdmin() has already run for these)
-  'GET /api/admin/products': listAllProducts,
-  'POST /api/admin/products': createProduct,
-  'PUT /api/admin/products/:id': updateProduct,
-  'DELETE /api/admin/products/:id': deleteProduct,
-  'POST /api/admin/upload': uploadImage,
+  // Admin: requireAdmin() has already run. Each names the permission it needs.
+  'GET /api/admin/me': { handler: getMe, permission: ANY_ADMIN },
+  'GET /api/admin/products': { handler: listAllProducts, permission: 'products.read' },
+  'POST /api/admin/products': { handler: createProduct, permission: 'products.write' },
+  'PUT /api/admin/products/:id': { handler: updateProduct, permission: 'products.write' },
+  'DELETE /api/admin/products/:id': { handler: deleteProduct, permission: 'products.delete' },
+  'POST /api/admin/upload': { handler: uploadImage, permission: 'images.upload' },
+  'GET /api/admin/users': { handler: listUsers, permission: 'users.manage' },
+  'POST /api/admin/users': { handler: createUser, permission: 'users.manage' },
+  'PUT /api/admin/users/:id': { handler: updateUser, permission: 'users.manage' },
+  'DELETE /api/admin/users/:id': { handler: deactivateUser, permission: 'users.manage' },
 };
 
 const ADMIN_PREFIX = '/api/admin/';
@@ -74,7 +84,13 @@ export default {
     const route = matches.find((r) => r.method === request.method);
     if (!route) return methodNotAllowed(path, matches);
 
-    // 3) Run the handler with the :params from the path
+    // 3) Admin routes: does this user's role have the permission?
+    if (isAdminPath && !can(admin, route.permission)) {
+      console.warn(`Admin ${admin.email} (${admin.role}) lacks ${route.permission} for ${request.method} ${path}`);
+      return json({ ok: false, error: "Your role doesn't allow this." }, 403);
+    }
+
+    // 4) Run the handler with the :params from the path
     const params = route.regex.exec(path).groups || {};
     try {
       return await route.handler(request, env, { url, params, admin });
@@ -88,8 +104,13 @@ export default {
 /* ---------- Route matching ---------- */
 
 // "PUT /api/admin/products/:id" -> { method: 'PUT', regex: /^\/api\/admin\/products\/(?<id>[^/]+)$/ }
-const compiledRoutes = Object.entries(routes).map(([key, handler]) => {
+const compiledRoutes = Object.entries(routes).map(([key, value]) => {
   const [method, pattern] = key.split(' ');
+  const { handler, permission } = typeof value === 'function' ? { handler: value } : value;
+  // Fail closed: an admin route without a permission stops the Worker from starting
+  if (pattern.startsWith('/api/admin') && typeof permission !== 'string') {
+    throw new Error(`Admin route "${key}" must declare a permission`);
+  }
   const source = pattern
     .split('/')
     .map((part) => {
@@ -98,7 +119,7 @@ const compiledRoutes = Object.entries(routes).map(([key, handler]) => {
       return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     })
     .join('/');
-  return { method, handler, regex: new RegExp(`^${source}$`) };
+  return { method, handler, permission, regex: new RegExp(`^${source}$`) };
 });
 
 // The path exists but not for this method, e.g. DELETE /api/products

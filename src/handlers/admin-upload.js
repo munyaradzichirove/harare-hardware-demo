@@ -1,6 +1,6 @@
 /* =========================================================
    POST /api/admin/upload: upload one product image to R2 (env.IMAGES)
-   (only reached after requireAdmin() passes)
+   (only reached after requireAdmin() passes; needs images.upload)
 
    Send multipart/form-data with the image in a field named "file".
    - Only JPEG, PNG and WebP. The type is decided by the file's first bytes
@@ -12,6 +12,7 @@
    ========================================================= */
 
 import { json, mediaType } from '../lib/http.js';
+import { auditEvent } from '../lib/audit.js';
 
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB
 // The whole request may be a little bigger than the image (form field headers)
@@ -53,6 +54,16 @@ export async function uploadImage(request, env, { admin }) {
     await env.IMAGES.put(key, bytes, { httpMetadata: { contentType: type.contentType } });
   } catch (error) {
     console.error(`Saving upload ${key} to R2 failed:`, error);
+    return json({ ok: false, error: 'Could not save the image. Please try again.' }, 500);
+  }
+
+  // Record it. If the audit row can't be written, remove the image again:
+  // nothing changes without an audit row.
+  try {
+    await auditEvent(env, admin, 'image.upload', `image:${key}`, { bytes: bytes.length, type: type.contentType }).run();
+  } catch (error) {
+    console.error(`Audit for upload ${key} failed, removing it:`, error);
+    await env.IMAGES.delete(key).catch(() => {});
     return json({ ok: false, error: 'Could not save the image. Please try again.' }, 500);
   }
 

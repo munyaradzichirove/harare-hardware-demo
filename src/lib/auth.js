@@ -1,8 +1,8 @@
 /* =========================================================
    requireAdmin(request, env): the lock on every /api/admin/* route.
 
-   Returns { admin: { email } } if the request may continue,
-   or { response } with a 401/403 to send back instead.
+   Returns { admin: { id, email, name, role, permissions } } if the request
+   may continue, or { response } with a 401/403 to send back instead.
 
    It is LOCKED BY DEFAULT: if Cloudflare Access isn't configured
    (ACCESS_TEAM_DOMAIN or ACCESS_AUD empty), every request is denied.
@@ -13,9 +13,12 @@
       Cf-Access-Jwt-Assertion header. We check that token ourselves too:
         - signed by our Access team's keys (https://<team>/cdn-cgi/access/certs)
         - issued by our team, "aud" equals ACCESS_AUD, not expired
-        - its email is listed in ADMIN_EMAILS
    2) Local dev bypass: only if DEV_ADMIN_EMAIL is set (from .dev.vars, which
       is never deployed) AND the request is to localhost / 127.0.0.1.
+
+   Either way, the email must then belong to an ACTIVE row in the D1 users
+   table, which gives the role (see src/lib/permissions.js). Not there -> 403.
+   What each route needs is checked by the router, after this.
 
    Then, for write requests (POST, PUT, PATCH, DELETE), the Origin header
    must be this site's own origin. That blocks CSRF: another website can't
@@ -24,6 +27,7 @@
 
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { json } from './http.js';
+import { permissionsFor } from './permissions.js';
 
 const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1']);
 const SAFE_METHODS = new Set(['GET', 'HEAD']);
@@ -37,6 +41,21 @@ export async function requireAdmin(request, env) {
   const who = await identify(request, env, url);
   if (who.response) return who;
 
+  // Who is this in our users table? Only active users get in.
+  let user;
+  try {
+    user = await env.DB.prepare('SELECT id, email, name, role FROM users WHERE email = ? AND is_active = 1')
+      .bind(who.email)
+      .first();
+  } catch (error) {
+    console.error('Admin user lookup failed:', error);
+    return { response: json({ ok: false, error: 'Something went wrong. Please try again.' }, 500) };
+  }
+  if (!user) {
+    console.warn('Admin access denied: no active user for this email');
+    return deny(403, 'This account does not have admin access.');
+  }
+
   // CSRF protection for anything that changes data
   if (!SAFE_METHODS.has(request.method)) {
     const origin = request.headers.get('Origin');
@@ -46,14 +65,14 @@ export async function requireAdmin(request, env) {
     }
   }
 
-  return who;
+  return { admin: { ...user, permissions: permissionsFor(user.role), dev: who.dev === true } };
 }
 
-// Works out who the admin is, or returns a 401/403 response
+// Works out the signed-in email ({ email }), or returns a 401 response
 async function identify(request, env, url) {
   // Local dev bypass: needs BOTH the .dev.vars setting and a local hostname
   if (env.DEV_ADMIN_EMAIL && LOCAL_HOSTNAMES.has(url.hostname)) {
-    return { admin: { email: String(env.DEV_ADMIN_EMAIL), dev: true } };
+    return { email: String(env.DEV_ADMIN_EMAIL).trim().toLowerCase(), dev: true };
   }
 
   const teamDomain = normalizeTeamDomain(env.ACCESS_TEAM_DOMAIN);
@@ -82,12 +101,12 @@ async function identify(request, env, url) {
   }
 
   const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '';
-  if (!email || !adminEmails(env).has(email)) {
-    console.warn('Admin access denied: email not in ADMIN_EMAILS');
-    return deny(403, 'This account is not an admin.');
+  if (!email) {
+    console.warn('Admin access denied: token has no email');
+    return deny(403, 'This account does not have admin access.');
   }
 
-  return { admin: { email } };
+  return { email };
 }
 
 function deny(status, error) {
@@ -106,14 +125,4 @@ function getKeySet(teamDomain) {
     keySets.set(teamDomain, createRemoteJWKSet(new URL(`https://${teamDomain}/cdn-cgi/access/certs`)));
   }
   return keySets.get(teamDomain);
-}
-
-// ADMIN_EMAILS = "a@example.com, b@example.com" -> Set of lower-case emails
-function adminEmails(env) {
-  return new Set(
-    String(env.ADMIN_EMAILS || '')
-      .split(',')
-      .map((e) => e.trim().toLowerCase())
-      .filter(Boolean),
-  );
 }

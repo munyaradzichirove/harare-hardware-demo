@@ -39,3 +39,13 @@ export async function readJsonObject(request, maxBytes = 20_000) {
   }
   return { data };
 }
+
+// "/api/admin/products/7" -> 7; anything that isn't a plain positive number -> null
+export function parseId(value) {
+  return /^[1-9]\d{0,9}$/.test(value || '') ? Number(value) : null;
+}
+
+// 400 with a message per field, e.g. { sku: 'This SKU is already used.' }
+export function fieldErrors(fields) {
+  return json({ ok: false, error: 'Please fix the highlighted fields.', fields }, 400);
+}
