@@ -40,8 +40,8 @@
     //   ACCESS_TEAM_DOMAIN  e.g. "yourteam.cloudflareaccess.com"
     //   ACCESS_AUD          the Access application's "Application Audience (AUD) Tag"
     //   ADMIN_EMAILS        comma-separated, e.g. "a@example.com, b@example.com"
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": "",
-    "ADMIN_EMAILS": ""
+    "ACCESS_TEAM_DOMAIN": "obsidianxi.cloudflareaccess.com",
+    "ACCESS_AUD": "b6690dd5bf63655e8d36e806a194b61bec3582444900adf0616ac34707d3eabb",
+    "ADMIN_EMAILS": "chirovemunyaradzi@gmail.com"
   }
 }

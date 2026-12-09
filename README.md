@@ -38,18 +38,15 @@ Both settings are at the top of `js/app.js`.
 ### `PRODUCTS_URL`
 
 ```js
-const PRODUCTS_URL = 'data/products.json';
+const PRODUCTS_URL = '/api/products';
+const PRODUCTS_FALLBACK_URL = 'data/products.json';
 ```
 
-When the Cloudflare Worker API is ready, change it to the Worker URL:
+Products come from the Worker's `/api/products` route on the same site (`https://demo.obsidianxi.cloud/api/products`), which reads active products from D1. Because it's the same domain, no CORS headers are needed.
 
-```js
-const PRODUCTS_URL = 'https://api.obsidianxi.cloud/api/products';
-```
+`data/products.json` is used only if the API fails (network error, error status or bad data). An empty list from the API is treated as real.
 
-All product loading goes through one function, `getProducts()`. It accepts either a plain array or an object shaped like `{ "products": [...] }`. Each product needs `id, sku, name, category, description, price, stock, image`.
-
-If the API is on a different domain from the site, the Worker must send CORS headers, for example `Access-Control-Allow-Origin: https://demo.obsidianxi.cloud`.
+All product loading goes through one function, `getProducts()`. Each product needs `id, sku, name, category, description, price, stock, image`.
 
 ### `ENQUIRY_ENDPOINT`
 
